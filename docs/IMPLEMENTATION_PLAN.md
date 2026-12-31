@@ -274,3 +274,19 @@ phase are written.
   modest (see O2).
 - Eval honesty. The temptation is to tune until the number looks good. The
   false-negative gate and the fixed labelled set guard against that.
+
+---
+
+## 9. Decision log
+
+2026-12-31. Open decisions from section 3b, resolved so Phase 1 is unblocked:
+
+- O1 Jurisdictions: CySEC + FSCA. Assumed default, confirm during the build.
+- O4 Adverse media: synthetic only in v0; hit_type adverse_media stays in the
+  contract; a real feed (GDELT/NewsAPI) is a post-v0 task. Assumed default.
+- O7 Entity types: individuals plus a few synthetic companies for the
+  shell-company case; OpenCorporates deferred. Assumed default.
+- O3 Streamlit: skipped, Next.js only. O5 Auth: stub only. O6 pgvector:
+  installed in infra, idle in v0.
+- O2 Eval set size and true-match ratio: still OPEN. To be decided in the Phase 1
+  build chat, before SPEC-001/T7.
