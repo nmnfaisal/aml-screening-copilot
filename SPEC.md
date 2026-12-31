@@ -34,7 +34,9 @@ false positive.
 In scope (v0):
 - Ingest screening hits in a simulated vendor payload (ShuftiPro/Sumsub shape).
 - Real sanctions and PEP data via OpenSanctions (self-hosted).
-- Synthetic applicant population with realistic false-positive patterns.
+- Synthetic applicant population with realistic false-positive patterns: individuals, plus a
+  few companies with beneficial owners.
+- Adverse-media articles from GDELT, searched by meaning with pgvector.
 - Matching layer that produces candidate entities and match features.
 - Adjudication agent: context assembly, reasoning, structured disposition.
 - Analyst review UI: queue, case detail, approve/override, audit trail.
@@ -58,7 +60,7 @@ tenant-specific lives in config and is loaded at runtime.
 
 A tenant controls:
 - Branding: name, logo, primary color (applied to the UI).
-- Jurisdiction: drives which rule pack applies (CySEC, FCA, FSCA, offshore).
+- Jurisdiction: drives which rule pack applies. v0 ships one: UAE.
 - Thresholds: the confidence cut-offs for auto-clear and escalate.
 - Enabled lists: any subset of sanctions, PEP, adverse media.
 - Screening vendor: which payload shape to expect (simulated).
@@ -69,7 +71,7 @@ Example tenant config (`config/tenants.yaml`):
 tenants:
   naqdi:
     name: "Naqdi Global"
-    jurisdiction: CySEC
+    jurisdiction: UAE
     branding:
       logo: naqdi.svg
       primary_color: "#0A7D4B"
@@ -80,7 +82,7 @@ tenants:
     screening_vendor: shuftipro
   investia:
     name: "Investia"
-    jurisdiction: FSCA
+    jurisdiction: UAE
     branding:
       logo: investia.svg
       primary_color: "#1C4E80"
@@ -184,8 +186,8 @@ What you can actually integrate, with cost and whether it is required.
 | yente (self-hosted) | Fuzzy entity matching API | Docker, /match and /search | Free | Required |
 | LLM provider | The adjudication brain | HTTP API, swappable adapter | Free tier or paid | Required |
 | Simulated vendor webhook | Incoming screening hits | Replicate ShuftiPro/Sumsub payload shape | Free | Required |
-| GDELT or NewsAPI | Adverse-media articles | HTTP API | GDELT free, NewsAPI free tier | Optional |
-| OpenCorporates | Company (KYB) entities | HTTP API | Free tier | Optional |
+| GDELT | Adverse-media articles (titles and links; article text is fetched separately) | HTTP API | Free | Required |
+| OpenCorporates | Company (KYB) entities | HTTP API | Paid; free for approved public-benefit use | Deferred |
 
 LLM provider options (make the model swappable from day one):
 - Gemini (free tier) via `google-genai`.
@@ -200,8 +202,7 @@ architecture for a proof of concept.
 
 ## 7. UI
 
-Primary UI is a web analyst dashboard. Build it fast in Streamlit first to validate the
-pipeline, then rebuild in Next.js + Tailwind + shadcn/ui for the white-label look.
+Primary UI is a web analyst dashboard, built in Next.js + Tailwind + shadcn/ui.
 
 The UI is tenant-themed: logo and primary color come from the active tenant's config.
 
@@ -242,7 +243,8 @@ background. Out of scope for v0, listed here as a direction.
 Core entities. Every record carries `tenant_id`.
 
 - Tenant: id, name, jurisdiction, branding, thresholds, enabled_lists, vendor.
-- Applicant: id, tenant_id, full_name, dob, nationality, country, created_at, source_ref.
+- Applicant: id, tenant_id, applicant_type (individual | company), beneficial_owners,
+  full_name, dob, nationality, country, created_at, source_ref.
 - ScreeningHit: id, tenant_id, applicant_id, matched_entity_id, entity_name, entity_topics,
   name_score, dob_match, country_match, raw_payload, status, created_at.
 - Disposition: id, hit_id, recommendation, fp_confidence, rationale, sources, model_used,
@@ -285,7 +287,7 @@ Structured output contract (the agent must return this, validated by Pydantic):
 
 Python 3.12 + uv. FastAPI + Pydantic. PydanticAI for the agent (model-agnostic). PostgreSQL
 + pgvector. SQLModel. rapidfuzz. Faker for synthetic data. OpenSanctions + yente (Docker).
-Streamlit then Next.js + Tailwind + shadcn/ui. promptfoo + pandas for eval. Docker Compose.
+Next.js + Tailwind + shadcn/ui. promptfoo + pandas for eval. Docker Compose.
 Deploy to Railway or Render.
 
 ---
@@ -304,9 +306,7 @@ good eval is what separates this from a tutorial.
 
 ---
 
-## 12. Open questions
+## 12. Decisions
 
-- Which jurisdictions to model as rule packs in v0 (suggest CySEC + FSCA).
-- Confidence representation: FP likelihood vs match likelihood (pick one, be consistent).
-- How many synthetic applicants and what true-match ratio in the eval set.
-- Streamlit only for v0, or straight to Next.js.
+The questions that were open here are settled. See the decision log in
+`docs/IMPLEMENTATION_PLAN.md`, section 9. Terms are defined in `docs/GLOSSARY.md`.

@@ -1,8 +1,8 @@
 # Implementation Plan
 
-The project map. It states the architecture requirements, the product decisions
-(settled and still open), the data flow, and the whole build broken into phases,
-specs, tasks, and the exact commit each task produces.
+The project map. It states the architecture requirements, the product decisions,
+the data flow, and the whole build broken into phases, specs, tasks, and the exact
+commit each task produces.
 
 This plan does not replace the per-spec artifacts. The architect still writes a
 `specs/SPEC-00X-*.md` for each slice, the planner still writes `plans/` and
@@ -15,8 +15,8 @@ This plan does not replace the per-spec artifacts. The architect still writes a
 
 - Architecture requirements (section 2) are non-negotiable. The reviewer checks
   every task against them.
-- Product decisions (section 3) split into settled and open. The open ones need
-  your call before the phase that touches them starts. They do not block Phase 1.
+- Product decisions (section 3) are settled. Reasons and follow-ups are in the
+  decision log (section 9).
 - The data flow (section 4) is the runtime picture and the layer picture.
 - Phases (section 6) run in order. Inside a phase, tasks are one-commit-sized and
   carry the exact Conventional Commit message to use. Parallel-safe tasks are
@@ -55,20 +55,21 @@ This plan does not replace the per-spec artifacts. The architect still writes a
   Anthropic as the paid comparison arm in the eval. All behind the LLM port.
 - Entity store: PostgreSQL with pgvector. Matching through yente in Docker.
 - Simulated vendors: ShuftiPro and Sumsub payload shapes.
-- UI: Next.js with Tailwind and shadcn/ui. Streamlit allowed only as a throwaway
-  smoke test, then dropped.
+- UI: Next.js with Tailwind and shadcn/ui. No Streamlit.
 
-### 3b. Open (your call before the phase that needs them)
+### 3b. Decided on 2026-12-31
 
-| # | Decision | Needed by | Recommendation |
-|---|----------|-----------|----------------|
-| O1 | Which jurisdictions as rule packs in v0 | Phase 3 | CySEC + FSCA, per SPEC. Add FCA only if a target JD wants UK. |
-| O2 | Eval set size and true-match ratio | Phase 1 | ~300 hits, ~15% true matches. Realistic skew, enough positives to score recall. All 8 taxonomy shapes represented. |
-| O3 | Streamlit smoke pass, or straight to Next.js | Phase 4 | Skip Streamlit. You are strong on UI; a throwaway adds work. Validate the pipeline with the eval and API tests instead. |
-| O4 | Adverse media (GDELT/NewsAPI) real in v0, or synthetic only | Phase 1-2 | Synthetic only in v0. Keep hit_type adverse_media in the contract; wire a real feed post-v0. |
-| O5 | Auth and RBAC scope | Phase 5 | Stub only. One fake analyst identity, tenant chosen by header. No real login in v0. |
-| O6 | pgvector used in v0, or installed but idle | Phase 1 | Install it in infra, leave it idle until adverse-media semantic search is real. No embedding features in v0. |
-| O7 | Company (KYB) entities in v0, or individuals only | Phase 1 | Individuals plus a few synthetic companies for the shell-company case. OpenCorporates deferred. |
+| # | Decision | Choice for v0 | First needed |
+|---|----------|---------------|--------------|
+| O1 | Jurisdictions | UAE only | Phase 3 |
+| O2 | Eval set | ~300 hits, ~15% true matches, all 8 taxonomy shapes | Phase 1 |
+| O3 | UI path | Next.js only, no Streamlit | Phase 4 |
+| O4 | Adverse media | Real GDELT feed | Phases 1-2 |
+| O5 | Auth and RBAC | Stub only: one fake analyst, tenant picker | Phase 5 |
+| O6 | pgvector | Active, for article search and name matching | Phases 1-2 |
+| O7 | Entity types | Individuals plus a few synthetic companies | Phase 1 |
+
+Reasons, assumptions and follow-ups are in the decision log (section 9).
 
 ---
 
@@ -211,8 +212,8 @@ Branch: `feat/SPEC-003-api-tenancy`. (Milestone tag deferred to end of Phase 4.)
   `feat(infra): postgres repositories [SPEC-003/T2]`
 - T3 Append-only audit log adapter, AI decision written first.
   `feat(infra): append-only audit log [SPEC-003/T3]`
-- T4 Tenant config loader (tenants.yaml) and the CySEC/FSCA rule packs.
-  `feat(tenants): config loader and rule packs [SPEC-003/T4]`
+- T4 Tenant config loader (tenants.yaml) and the UAE rule pack.
+  `feat(tenants): config loader and uae rule pack [SPEC-003/T4]`
 - T5 FastAPI ingestion endpoint, Pydantic validation, ShuftiPro/Sumsub shapes.
   `feat(interface): ingestion endpoint [SPEC-003/T5]`
 - T6 Queue and decision endpoints: approve, override (reason required), escalate.
@@ -279,14 +280,37 @@ phase are written.
 
 ## 9. Decision log
 
-2026-12-31. Open decisions from section 3b, resolved so Phase 1 is unblocked:
+### 2026-12-31: O1 to O7
 
-- O1 Jurisdictions: CySEC + FSCA. Assumed default, confirm during the build.
-- O4 Adverse media: synthetic only in v0; hit_type adverse_media stays in the
-  contract; a real feed (GDELT/NewsAPI) is a post-v0 task. Assumed default.
-- O7 Entity types: individuals plus a few synthetic companies for the
-  shell-company case; OpenCorporates deferred. Assumed default.
-- O3 Streamlit: skipped, Next.js only. O5 Auth: stub only. O6 pgvector:
-  installed in infra, idle in v0.
-- O2 Eval set size and true-match ratio: still OPEN. To be decided in the Phase 1
-  build chat, before SPEC-001/T7.
+Decided by Noman. These replace the earlier assumed defaults.
+
+| # | Choice | Replaces | Gains | Gives up |
+|---|--------|----------|-------|----------|
+| O1 | UAE only | CySEC + FSCA | Focus on the MENA market | Proof of several regulators in v0 |
+| O2 | ~300 hits, ~15% true matches | Was open | ~45 true matches to measure recall | Production-like skew |
+| O3 | Next.js only | No change | No throwaway UI | An early visual demo |
+| O4 | Real GDELT feed | Synthetic only | Adverse media on real news | A smaller v0 |
+| O5 | Stub only | No change | Time for the AML logic | Real login and roles |
+| O6 | pgvector for articles and names | Installed but idle | Search by meaning | A simpler matching layer |
+| O7 | Individuals plus a few synthetic companies | No change | Catches a clean company with a sanctioned owner | Real registry data |
+
+### Working assumptions (proposed, confirm in the specs)
+
+- Both example tenants are UAE brokers. v0 shows multi-tenancy through branding,
+  thresholds and lists, not through different regulators.
+- The eval uses a saved snapshot of articles, because live news changes results.
+- Name vectors only add candidate matches. They never clear a hit, and they stay
+  only if they beat rapidfuzz + yente on the eval.
+- Code, not the LLM, screens every known owner of a company.
+- About 15 to 20 of the ~300 eval hits are company cases.
+
+### Follow-ups (before the affected specs are approved)
+
+- Add tasks to section 6 for the GDELT adapter, article fetching, embeddings and
+  vector search, and add them to the section 4 diagrams. Phases 1 and 2 grow.
+- GDELT articles name real people. Check this against R6 and
+  constitution section 6 (no real PII).
+- Define "true match" before SPEC-001/T7. The taxonomy labels most shapes escalate,
+  including common-name collisions, so escalate and true match are not the same.
+- Check the UAE PEP rules against Cabinet Resolution 134 of 2025.
+- Choose the UAE regulator to model: mainland CMA or a free zone (DFSA, ADGM).

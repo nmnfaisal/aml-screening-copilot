@@ -6,7 +6,8 @@ a written, auditable reason. It auto-clears only high-confidence false positives
 and routes everything else to a human. It never auto-clears a genuine sanctions
 match.
 
-See `SPEC.md` for the full scope.
+See `SPEC.md` for the full scope, `docs/IMPLEMENTATION_PLAN.md` for the roadmap and
+decision log, and `docs/GLOSSARY.md` for the AML and AI terms.
 
 ## How this repo is built: a spec-driven software factory
 

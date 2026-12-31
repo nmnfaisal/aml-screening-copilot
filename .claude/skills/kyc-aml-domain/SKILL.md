@@ -72,11 +72,13 @@ This project expresses the score as false-positive likelihood: fp_confidence, 0 
 the bar for auto-clearing a non-sanctions hit. Do not mix this with match
 likelihood anywhere in the code or the prompt.
 
-## Jurisdictions as rule packs (v0: CySEC and FSCA)
+## Jurisdictions as rule packs (v0: UAE)
 
 Each tenant's jurisdiction selects a rule pack: which lists are mandatory, how PEPs
-are treated, the thresholds. CySEC (Cyprus) and FSCA (South Africa) in v0. The rule
-pack is config, loaded at runtime, never branched on in code by name.
+are treated, the thresholds. v0 ships one pack, UAE. Its mandatory lists are the UN
+Consolidated List and the UAE Local Terrorist List. Its PEP rules are still to be
+checked against Cabinet Resolution 134 of 2025. The rule pack is config, loaded at
+runtime, never branched on in code by name.
 
 ## Sample-case taxonomy for the eval set
 
